@@ -122,8 +122,17 @@ last 7 frames, so a single blurry frame doesn't make a card's label flicker.
 
 ## The synthetic dataset
 
-There was no physical deck to photograph, so every training image is rendered. The `synth/` pipeline
-draws the cards, builds random scenes in Blender, and writes pixel-exact labels.
+Every training image is rendered, for two reasons:
+
+* **Labels come for free, and they are exact.** Each card needs its four corners, its identity (number, colour,
+  shape, fill) and how much of it is visible. Marking that by hand on thousands of photos would be slow and
+  error-prone. In a rendered scene all of it is already known, because the pipeline placed the cards itself.
+* **There was no physical deck to photograph** when the project started.
+
+It also carried over to real life: trained only on renders, the models recognise real cards in real phone video,
+as the animation at the top shows.
+
+The `synth/` pipeline draws the cards, builds random scenes in Blender, and writes pixel-exact labels.
 
 <img src="docs/images/synthetic_scenes.jpg" alt="Nine random synthetic scenes">
 
