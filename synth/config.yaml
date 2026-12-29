@@ -1,0 +1,154 @@
+# Synthetic SET dataset — every random range lives here.
+# Units: millimetres for physical sizes, degrees for angles.
+# A range [a, b] is sampled uniformly unless a comment says otherwise.
+
+seed: 1234
+
+# ---------------------------------------------------------------------------
+# 1. Card generator (cards/generate_cards.py)
+# ---------------------------------------------------------------------------
+cards:
+  out_dir: cards/out_v2      # v2: squiggles fitted to real cards (cards/out = the original set)
+  num_styles: 24            # "decks": each has its own size, colors, stroke, stripes...
+  px_per_mm: 12             # texture resolution (12 -> ~720x1060 px per card)
+
+  # The official card size is not confirmed, so it is randomized per style
+  # around common card formats (portrait: width x height).
+  width_mm: [56.0, 64.0]
+  height_mm: [86.0, 90.0]
+  corner_radius_mm: [2.5, 4.0]
+  paper_brightness: [238, 254]      # 0-255
+  paper_tint: 4                     # +- warm/cool shift
+  bake_paper_grain: false           # true = grain in the PNG (x10 file size)
+  paper_noise: [2, 7]               # grain strength when baked
+
+  # Shapes are laid out along the card's long axis (stacked, portrait card).
+  shape_width_frac: [0.58, 0.70]     # shape width / card width
+  shape_aspect: [0.40, 0.50]         # shape height / shape width
+  shape_gap_frac: [0.22, 0.45]       # gap between shapes / shape height
+  stroke_mm: [0.45, 0.90]            # outline width (empty + striped)
+  stripe_pitch_mm: [0.75, 1.40]      # distance between stripe centres
+  stripe_width_frac: [0.25, 0.50]    # stripe line width / pitch
+  ink_blur_px: [0.3, 0.9]            # print softness
+  print_offset_mm: 0.6               # max per-card shift of the ink layer
+  print_rotation_deg: 0.6            # max per-card rotation of the ink layer
+
+  # Squiggle shape (see outline_squiggle in generate_cards.py). Ranges around the fit to real
+  # cards: A 0.127, B 0.148, T 0.312, K 0.033, E 0.807, P 2.41, L 0.268.
+  squiggle:
+    A: [0.10, 0.17]     # bend of the centre line
+    B: [0.10, 0.19]     # overall tilt
+    T: [0.27, 0.35]     # thickness
+    K: [0.00, 0.12]     # waist pinch
+    E: [0.55, 1.05]     # end lobes thicker than the middle
+    P: [2.0, 3.0]       # end roundness (2 round, 3 blunt)
+    L: [0.18, 0.34]     # end lobes pushed up / down
+    real_orientation_prob: 0.8   # else mirrored (other decks)
+
+  # Base colors (sRGB) with per-style jitter in HSV.
+  colors:
+    red:    [220, 30, 45]
+    green:  [10, 150, 70]
+    purple: [100, 40, 145]
+  hue_jitter_deg: 8
+  sat_scale: [0.80, 1.10]
+  val_scale: [0.80, 1.05]
+
+# ---------------------------------------------------------------------------
+# 2. Scene sampler (sampler/scene_sampler.py)
+# ---------------------------------------------------------------------------
+layout:
+  grid_prob: 0.75                    # else: irregular / scattered
+  grids:                             # [cols, rows] in table coordinates, weights
+    - {shape: [3, 3], weight: 1}
+    - {shape: [4, 3], weight: 4}
+    - {shape: [5, 3], weight: 2}
+    - {shape: [6, 3], weight: 1}
+    - {shape: [7, 3], weight: 0.5}
+    - {shape: [4, 4], weight: 0.5}
+    - {shape: [2, 3], weight: 0.3}
+  missing_slot_prob: 0.15            # chance a grid has 1-3 empty slots
+  spacing_mm: [3, 25]                # gap between neighbouring cards
+  global_rotation_deg: [0, 360]      # whole layout on the table
+  card_rotation_jitter_deg: 6        # per-card, ~normal sigma (clipped at 3 sigma)
+  card_rotation_outlier_prob: 0.05   # some cards rotated up to +-30 deg
+  position_jitter_mm: 3              # per-card, ~normal sigma
+  overlap_prob: 0.05                 # occasionally push one card onto a neighbour
+  card_orientation_flip_prob: 0.5    # cards are 180-deg symmetric; still flip the mesh
+  scattered_count: [1, 18]
+  shape_weights: [1.0, 1.0, 1.8]     # how often diamond / oval / squiggle cards are dealt (squiggles boosted for v2)
+
+# ---------------------------------------------------------------------------
+# 3. Camera — covers top-down and every direction around the table
+# ---------------------------------------------------------------------------
+camera:
+  # Elevation = angle between the table plane and the camera's view ray
+  # (90 = straight down). A mixture so top-down shots are well represented.
+  elevation_mixture:
+    - {range: [78, 90], weight: 0.30}   # top-down / nearly top-down
+    - {range: [45, 78], weight: 0.45}   # typical seated player
+    - {range: [18, 45], weight: 0.25}   # low, steep perspective
+  azimuth_deg: [0, 360]                 # all the way round the table
+  # Roll of the camera around its own view axis. Near top-down a phone can be
+  # held at any rotation, so roll becomes fully random there.
+  roll_deg_oblique: 12                  # +- range when elevation < 70
+  roll_full_above_elevation: 70         # above this, roll in [0, 360)
+  focal_35mm_equiv:                     # phone main ~24-28 mm, 2x tele ~48-52 mm
+    - {range: [22, 30], weight: 0.75}
+    - {range: [40, 55], weight: 0.25}
+  layout_fill: [0.50, 1.30]             # layout size / short side of the frame (>1 = cut off)
+  distance_mm: [150, 1300]              # camera-to-aim-point distance is clamped to this
+  look_at_offset_frac: 0.15             # aim point offset from layout centre
+  aspect_ratios:                        # width:height, weights
+    - {ratio: [4, 3], weight: 3}
+    - {ratio: [3, 4], weight: 2}
+    - {ratio: [16, 9], weight: 2}
+    - {ratio: [9, 16], weight: 1}
+    - {ratio: [1, 1], weight: 0.5}
+  long_side_px: 1280
+  dof_prob: 0.4
+  # f-stop on the 36 mm virtual sensor. Phones have tiny sensors (deep focus),
+  # so the full-frame equivalent is high; low values give strong blur.
+  fstop: [4.0, 22.0]
+
+# ---------------------------------------------------------------------------
+# 4. Environment, lighting, distractors
+# ---------------------------------------------------------------------------
+environment:
+  assets_manifest: assets/manifest.json   # written by assets/download_assets.py
+  custom_textures_dir: assets/textures_custom   # drop photos of your own tables here
+  plain_surface_prob: 0.2           # flat colour instead of a texture (incl. white)
+  white_surface_prob: 0.25          # share of plain surfaces that are white-ish
+  surface_scale: [0.6, 1.5]         # multiplies the texture's real-world size
+  hdri_strength: [0.3, 2.0]
+  no_hdri_color_strength: [0.4, 1.5]
+  lights: [0, 3]                    # extra lamps (at least 1 when there is no HDRI)
+  light_kelvin: [2700, 6500]
+  light_types:                      # type: [weight, energy W range, size m range]
+    AREA:  [3, [30, 600], [0.1, 1.5]]
+    POINT: [2, [20, 400], [0.01, 0.2]]
+    SPOT:  [1, [50, 800], [0.01, 0.1]]
+  light_distance_m: [0.5, 2.5]
+  light_height_m: [0.4, 2.5]
+  card_roughness: [0.15, 0.6]       # low = glossy, glare
+  card_specular: [0.3, 0.7]
+  card_grain: [0.0, 0.06]           # paper grain added in the material
+  distractor_count: [0, 6]
+  distractors:                      # weights
+    stack: 2        # stack of card backs (the draw pile)
+    box: 2          # phone / book / box
+    cylinder: 1.5   # mug / glass / bottle
+    coin: 1
+    sheet: 1.5      # paper sheet / notebook / placemat
+    pencil: 1
+  distractor_ring_mm: [15, 350]     # distance from the layout edge
+  distractor_inside_prob: 0.12      # coin / pencil on the cards, or a sheet under them
+
+render:
+  samples: [24, 96]
+  view_transforms: {Standard: 0.45, AgX: 0.3, Khronos PBR Neutral: 0.25}
+  auto_exposure: true               # quick low-res pre-renders, exposing for the cards
+  ae_card_target: [0.68, 0.92]      # median brightness of the cards (0-1, display); paper clips at ~1
+  exposure: [-0.5, 0.15]            # extra random offset (stops) after auto exposure
+  max_bounces: 6
+  rgb_format: JPEG                  # JPEG (q 95) or PNG

@@ -1,0 +1,24 @@
+# Generated data (regenerate with synth/run_pipeline.py)
+synth/data/
+synth/cards/out*/
+synth/assets/hdris/
+synth/assets/textures/
+synth/assets/textures_custom/
+synth/assets/manifest.json
+runs/
+*.cache
+
+# Local HTTPS certificate (contains a private key) — never commit
+web/.cert/
+
+# Base checkpoints downloaded by Ultralytics
+/yolo26*.pt
+/yolo11*.pt
+
+# Python / OS
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+Thumbs.db
