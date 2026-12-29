@@ -12,9 +12,9 @@ or entirely inside a phone browser.
 ![Models](https://img.shields.io/badge/models-YOLO26n%20pose%20%2B%20cls-purple)
 ![Runtime](https://img.shields.io/badge/runs%20on-PyTorch%20%7C%20ONNX%20%7C%20WebGPU%2FWASM-orange)
 
-<img src="docs/images/demo.gif" width="720" alt="Three SETs being selected one after another">
+<img src="docs/images/demo.gif" width="340" alt="SETs being selected and outlined in a phone video of a real game">
 
-*A rendered test scene the models never trained on. Every recognised card gets an icon, the panel on the left lists all SETs,
+*A phone video of real cards, which the models never trained on. Every recognised card gets an icon, the panel on the left lists all SETs,
 and tapping a SET outlines its three cards.*
 
 </div>
@@ -66,13 +66,11 @@ python train/demo.py --source game.mp4 --save out  # a video, saved with the SET
 </tr>
 </table>
 
-*The result pictures in this README are held-out synthetic renders. The two above and the animation at the top were
-picked as clear examples where every card was read correctly; harder scenes do produce mistakes.*
+*These two are held-out synthetic renders, picked as clear examples where every card was read correctly; harder scenes do produce mistakes.*
 
-<img src="docs/images/web_app.jpg" alt="The web app on a phone held sideways, one SET selected">
+<p align="center"><img src="docs/images/web_app.jpg" width="340" alt="The web app at phone size on a real video frame, one SET selected"></p>
 
-*The web app at phone size, held sideways: tap a SET on the left to outline it on the picture. In this frame it
-finds 11 of the 12 cards (the top-right one is missed).*
+*The web app at phone size, on a frame of the same video: tap a SET on the left to outline it on the picture.*
 
 | Metric | Value |
 |---|---|
